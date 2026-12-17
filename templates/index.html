@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Attocube RAG Assistant</title>
+    <title>{{ app_title }}</title>
     <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
     <style>
@@ -796,7 +796,7 @@
     <div class="main-container">
         <!-- Header -->
         <div class="header">
-            <h1>Attocube RAG Assistant</h1>
+            <h1>{{ app_title }}</h1>
             <div class="user-info">
                 <span class="user-email">{{ session.user_email }}</span>
                 <button class="logout-btn" onclick="window.location.href='/logout'">Logout</button>
@@ -812,7 +812,7 @@
                 <textarea 
                     class="input-field" 
                     id="messageInput" 
-                    placeholder="Ask about Attocube documentation..."
+                    placeholder="Ask about the documentation..."
                     rows="1"
                     onkeydown="handleKeyDown(event)"
                 ></textarea>
@@ -825,7 +825,7 @@
     <div class="app-loading" id="appLoading">
         <div class="loading-content">
             <div class="loading-spinner"></div>
-            <h2>Initializing Attocube Assistant</h2>
+            <h2>Initializing {{ app_title }}</h2>
             <p>Setting up the interface...</p>
         </div>
     </div>
@@ -1347,7 +1347,7 @@
             loadingOverlay.innerHTML = `
                 <div class="loading-content">
                     <div class="loading-spinner"></div>
-                    <h2>Initializing Attocube Assistant</h2>
+                    <h2>Initializing {{ app_title }}</h2>
                     <p>Setting up the interface...</p>
                 </div>
             `;

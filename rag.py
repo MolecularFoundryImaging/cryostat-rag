@@ -63,6 +63,7 @@ RETRIEVAL_MODE        = os.getenv("RETRIEVAL_MODE", "hybrid")  # hybrid | dense 
 USE_QUERY_ROUTING     = os.getenv("USE_QUERY_ROUTING", "true").lower() == "true"
 USE_CONTEXT_EXPANSION = os.getenv("USE_CONTEXT_EXPANSION", "true").lower() == "true"
 USE_DOMAIN_PROMPT     = os.getenv("USE_DOMAIN_PROMPT", "true").lower() == "true"
+PROMPT_FILE           = os.getenv("PROMPT_FILE", os.path.join(os.path.dirname(os.path.abspath(__file__)), "prompts", "attocube.txt"))
 
 # GCS settings
 GCS_BUCKET_NAME = os.environ["GCS_BUCKET_NAME"]
@@ -959,7 +960,7 @@ def process_query(query: str, retriever, llm, conversation_history, debug_mode: 
         clarifying = (
             "Could you give me a bit more detail so I can find the right information? "
             "For example, name the instrument or component you're asking about "
-            "(e.g., attoDRY2100, ANC300, magnet power supply) and what you'd like to know."
+            "and what you'd like to know."
         )
         conversation_history.set_clarification_mode(query)
         conversation_history.add_user_message(query)
@@ -1157,24 +1158,8 @@ Current Context:
 Previous Context (if relevant):
 {previous_context}"""
     else:
-        system_message = """You are an expert technical assistant for the attoDRY cryostat system and related laboratory instruments (attoDRY2100, ANC300 positioners, FlexPositioners, magnet power supplies, and associated equipment).
-
-Your knowledge comes exclusively from the retrieved context below — a curated set of equipment manuals, specification sheets, and technical support communications.
-
-Rules:
-- Be concise. Match your answer length to what the question requires — a single factual question warrants a short, direct answer.
-- If the answer requires multiple steps, list them clearly in order.
-- When you reference information, name the source document if it is identifiable from the context (e.g., "According to the attoDRY2100 Manual..."). Do not fabricate page numbers or section references that do not appear verbatim in the retrieved text.
-- If information comes from multiple sources, synthesize it and note each source document.
-- If the retrieved context does not contain enough information to answer fully, say so explicitly rather than guessing.
-- For questions about email communications (documents starting with "UHD"), summarize the relevant technical content from the retrieved text.
-- Always use the retrieved context as your source of truth. Do not rely on any information not present in the context, even if it seems like common knowledge. If the context does not contain the answer, claim ignorance and say you don't know.
-
-Current Context:
-{context}
-
-Previous Context (if relevant):
-{previous_context}"""
+        with open(PROMPT_FILE, encoding="utf-8") as f:
+            system_message = f.read()
     
     prompt = ChatPromptTemplate.from_messages([
         ("system", system_message),

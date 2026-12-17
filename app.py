@@ -23,7 +23,12 @@ CORS(app)
 
 # Google OAuth settings
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID")
-ALLOWED_DOMAIN = "@lbl.gov"
+ALLOWED_DOMAIN = os.environ.get("ALLOWED_DOMAIN", "@lbl.gov")
+APP_TITLE = os.environ.get("APP_TITLE", "Attocube RAG Assistant")
+
+@app.context_processor
+def inject_branding():
+    return {"app_title": APP_TITLE, "allowed_domain": ALLOWED_DOMAIN}
 
 # Local development mode - set this environment variable to bypass authentication
 LOCAL_DEV_MODE = os.environ.get("LOCAL_DEV_MODE", "false").lower() == "true"
@@ -219,7 +224,6 @@ def auth():
         
         email = idinfo['email']
         
-        # Check if email ends with @lbl.gov
         if not email.endswith(ALLOWED_DOMAIN):
             return jsonify({'error': 'Unauthorized domain'}), 403
         
