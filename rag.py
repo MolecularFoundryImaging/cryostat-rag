@@ -31,7 +31,7 @@ from langchain_core.messages import HumanMessage, AIMessage
 from langchain_core.output_parsers import StrOutputParser
 
 # ─── 1. Initialize Vertex AI ─────────────────────────────────────────────────
-PROJECT_ID = os.getenv("GCP_PROJECT_ID", "mf-crucible")
+PROJECT_ID = os.environ["GCP_PROJECT_ID"]
 LOCATION = os.getenv("GCP_LOCATION", "us-central1")
 vertexai.init(project=PROJECT_ID, location=LOCATION)
 
@@ -65,7 +65,7 @@ USE_CONTEXT_EXPANSION = os.getenv("USE_CONTEXT_EXPANSION", "true").lower() == "t
 USE_DOMAIN_PROMPT     = os.getenv("USE_DOMAIN_PROMPT", "true").lower() == "true"
 
 # GCS settings
-GCS_BUCKET_NAME = os.getenv("GCS_BUCKET_NAME", "attocube-rag-pdfs")
+GCS_BUCKET_NAME = os.environ["GCS_BUCKET_NAME"]
 GCS_PDF_PREFIX = "pdfs/"
 
 # Persistent storage paths (Cloud Run volume recommended)

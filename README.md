@@ -1,72 +1,52 @@
-# Cryostat AI Support Chatbot
+# cryostat-rag
 
-## Overview:
-The **Cryostat AI Support Chatbot** is an intelligent chatbot designed to provide instant, accurate answers about cryostat equipment and documentation. Built using advanced Retrieval-Augmented Generation (RAG) technology, this assistant can understand complex technical queries and provide detailed responses with relevant source citations and visual context.
+Chat assistant that answers questions about the Molecular Foundry's attocube cryostat from its manuals, spec sheets and support tickets. It retrieves passages from the PDFs and has Gemini answer with citations and figures. Sign-in is with Google and limited to `@lbl.gov` accounts.
 
-## Key Features
+Runs as Cloud Run service `attocube-support` in GCP project `mf-imaging`. Deployment is managed in [mf-imaging-deploy](https://github.com/MolecularFoundryImaging/mf-imaging-deploy).
 
-### 🤖 **Intelligent Document Understanding**
-- **Dual-Granularity Search**: Uses both fine-grained and coarse-grained document chunking for optimal context retrieval
-- **Smart Query Processing**: Automatically detects procedural vs. informational queries and adjusts search strategy accordingly
-- **Follow-up Context Expansion**: Increases context window for follow-up questions to provide more comprehensive answers
+## How it works
 
-### 📄 **Advanced PDF Processing**
-- **Multi-Modal Content Extraction**: Extracts and processes both text and images from PDF documentation
-- **Image Integration**: Displays relevant diagrams, schematics, and visual aids alongside text responses
-- **Source Attribution**: Provides precise citations with document names, page numbers, and document types
+- `app.py`: Flask app with Google sign-in, the chat API, PDF and image endpoints, and `/health`.
+- `rag.py`: the RAG pipeline. On startup it hashes the PDFs in `GCS_BUCKET_NAME` (prefix `pdfs/`) and loads the index from `VECTORSTORE_GCS_BUCKET`; if the PDFs or the bucket changed, it rebuilds the index and uploads it. Retrieval is hybrid (Chroma vectors with Vertex AI `text-embedding-005`, plus BM25), reranked with the Vertex AI ranking API, and answered by Gemini.
+- `templates/`: the chat and login pages.
+- `run_local.py`: local development server.
 
-### 🔍 **Enhanced Search Capabilities**
-- **Context-Aware Retrieval**: Maintains conversation history to understand follow-up questions
-- **Document Type Filtering**: Can focus searches on specific types of documentation
-- **Semantic Search**: Uses Google Vertex AI embeddings for intelligent content matching
+`/health` reports `initializing` until the index is loaded, then `healthy`, or HTTP 500 if startup failed.
 
-### 🛡️ **Enterprise-Ready Security**
-- **Google OAuth Integration**: Secure authentication with domain restrictions (@lbl.gov)
-- **Session Management**: Maintains separate conversation contexts per user session
-- **Cloud-Native Architecture**: Designed for Google Cloud Run with automatic scaling
+## Configuration
 
-### 🎯 **User Experience Features**
-- **Markdown Support**: Rich text formatting in responses with code blocks, lists, and emphasis
-- **Debug Mode**: Technical users can view retrieved chunks and search metadata
-- **Responsive Design**: Clean, modern interface optimized for desktop and mobile
-- **Real-time Interaction**: Fast response times with loading indicators
+| Variable | Required | Default | Purpose |
+| --- | --- | --- | --- |
+| `GCP_PROJECT_ID` | yes | | Project for Vertex AI and Cloud Storage |
+| `GCS_BUCKET_NAME` | yes | | Bucket holding the PDFs under `pdfs/` |
+| `GOOGLE_CLIENT_ID` | yes, unless `LOCAL_DEV_MODE` | | OAuth client for Google sign-in |
+| `FLASK_SECRET_KEY` | yes in production | random per process | Signs session cookies |
+| `VECTORSTORE_GCS_BUCKET` | no | | Bucket that persists the index; without it every start rebuilds |
+| `VECTORSTORE_GCS_PREFIX` | no | `vectorstore/` | Prefix of the index in that bucket |
+| `GCP_LOCATION` | no | `us-central1` | Region for embeddings |
+| `GEMINI_MODEL` | no | `gemini-3.8-flash` | Chat model |
+| `GEMINI_LOCATION` | no | `global` | Location of the chat model |
+| `LOCAL_DEV_MODE` | no | `false` | Skips sign-in; local use only |
 
-## Technical Architecture
+Retrieval tuning variables (`CHUNK_SIZE`, `RERANK_TOP_N`, `RETRIEVAL_MODE` and others) are read at the top of `rag.py`.
 
-- **Frontend**: Flask web application with responsive HTML/CSS/JavaScript interface
-- **Backend**: Python-based RAG system using LangChain and Google Vertex AI
-- **Vector Database**: ChromaDB for efficient semantic search and retrieval
-- **Cloud Infrastructure**: Deployed on Google Cloud Run with Cloud Storage integration
-- **AI Models**: Google Gemini for language generation and Vertex AI for embeddings
+## Run locally
 
-## How to run locally:
-This app was built on a Windows system and is made to run locally on a Windows system for local development testing. Therefore setting up a Windows environment is necessary to run the `run_local.bat` batch file. Set up file system as shown below, the GCS bucket is necessary to retrieve PDFs. Then run the command below in project directory.
-```
-./run_local.bat
+Needs Python 3.11 and Google credentials with access to the project (`gcloud auth application-default login`).
+
+```sh
+python -m venv venv && . venv/bin/activate
+pip install -r requirements.txt
+export GCP_PROJECT_ID=mf-imaging GCS_BUCKET_NAME=mf-imaging-attocube-pdfs
+python run_local.py
 ```
 
-## File Path
-```
-cyrostat-support\
-├──.env
-├──rag.py
-├──templates\
-   ├──index.html
-   ├──login.html
-├──app.py
-├──.gcloudignore
-├──Dockerfile
-├──requirements.txt
-├──run_local.bat
-├──run_local.py
-├──test_config.py
-├──verify_deployment.py
-├──check-dependencies.py
-```
+`run_local.py` sets `LOCAL_DEV_MODE`, which skips sign-in, and serves on http://127.0.0.1:5000.
 
-## GCS Bucket
-```
-cryostat-support-pdfs\
-├──pdfs\
-   ├──[Place PDFs here]
-```
+## Deploy
+
+A push to `main` builds `us-central1-docker.pkg.dev/mf-imaging/apps/attocube-support:<commit>` with Cloud Build; it does not deploy. A pull request in mf-imaging-deploy pins the new digest, and merging it deploys.
+
+## Documents
+
+Add or replace PDFs under `pdfs/` in the PDF bucket. The next instance start detects the change and rebuilds the index.

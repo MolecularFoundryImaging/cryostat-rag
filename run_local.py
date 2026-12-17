@@ -14,9 +14,9 @@ def main():
     os.environ["FLASK_DEBUG"] = "1"
     
     # Set default GCP project if not already set
-    if not os.environ.get("GCP_PROJECT_ID"):
-        print("Warning: GCP_PROJECT_ID not set. You may need to set this for the RAG system to work.")
-        print("You can set it with: set GCP_PROJECT_ID=your-project-id")
+    missing = [v for v in ("GCP_PROJECT_ID", "GCS_BUCKET_NAME") if not os.environ.get(v)]
+    if missing:
+        sys.exit(f"Set {', '.join(missing)} first, for example: export GCP_PROJECT_ID=mf-imaging")
     
     print("=" * 60)
     print("🚀 Starting Attocube RAG System in LOCAL DEVELOPMENT MODE")
