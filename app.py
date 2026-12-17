@@ -47,7 +47,7 @@ rag_initialized = False
 initialization_error = None
 rag_init_lock = threading.RLock()
 rag_background_thread = None
-rag_thread_lock = threading.Lock()
+rag_thread_lock = threading.RLock()
 
 rag_state = {
     "status": "idle",
