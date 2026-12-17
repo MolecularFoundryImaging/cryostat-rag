@@ -1,0 +1,12 @@
+.git
+.github
+.gitignore
+.dockerignore
+README.md
+run_local.py
+.env
+venv/
+__pycache__/
+*.pyc
+pdfs/
+chroma_db/
