@@ -6,7 +6,8 @@ import pickle
 from datetime import datetime
 from typing import Any, List, Tuple, Set, Dict, Optional
 import vertexai
-from vertexai.generative_models import GenerativeModel, ChatSession
+from google import genai
+from google.genai import types as genai_types
 from vertexai.language_models import TextEmbeddingModel
 from google.cloud import storage
 import fitz  # PyMuPDF for image detection
@@ -85,26 +86,26 @@ GLOBAL_BM25_DOCS: List[Document] = []
 
 # ─── 3. LLM wrapper for Vertex AI Gemini ────────────────────────────────────
 class VertexAIGeminiLLM(LLM):
-    model: Optional[GenerativeModel] = None  # Add default value
-    model_name: str = "gemini-2.5-pro"
+    client: Optional[Any] = None
+    model_name: str = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
     
     def __init__(self, model_name: str = None):
         super().__init__()
         if model_name:
             self.model_name = model_name
-        self.model = GenerativeModel(self.model_name)
+        # Current Gemini models are served only from the global endpoint, unlike the embedding model.
+        self.client = genai.Client(vertexai=True, project=PROJECT_ID,
+                                   location=os.getenv("GEMINI_LOCATION", "global"))
     
     @property
     def _llm_type(self) -> str:
         return "vertex-ai-gemini"
     
     def _call(self, prompt: str, stop=None) -> str:
-        response = self.model.generate_content(
-            prompt,
-            generation_config={
-                "temperature": 0.0,
-                "max_output_tokens": 4096,
-            }
+        response = self.client.models.generate_content(
+            model=self.model_name,
+            contents=prompt,
+            config=genai_types.GenerateContentConfig(temperature=0.0, max_output_tokens=4096),
         )
         return response.text
 
